@@ -224,6 +224,12 @@ window.submitForm = function (form, possibleClickedButton) {
             } else if (urlPathnameWithQuery !== responseUrlPath) {
                 history.replaceState({}, "", request.responseURL)
             };
+            // The address was changed behind Turbolinks' back. Without this, the
+            // next visit caches this page under the previous address, and a later
+            // visit to that address shows this page instead.
+            var currentLocation = Turbolinks.Location.wrap(window.location.href);
+            Turbolinks.controller.location = currentLocation;
+            Turbolinks.controller.lastRenderedLocation = currentLocation;
             var turbolinkLoadEvent = new CustomEvent('turbolinks:load');
             document.dispatchEvent(turbolinkLoadEvent);
         } else {
