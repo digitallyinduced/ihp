@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `run-script` now keeps the modules it compiles in `build/run-script`. The next run compiles only the modules that changed, instead of every module of the app. On an app with about 190 modules, a run without changes took 2.9s instead of 3.7s.
 - The dev server no longer serves the previous build after a hot reload. Warp's idle keep-alive connections kept the thread of the build they were accepted by, so a browser that reused its connection saw the old code for minutes after a change while a fresh connection (or `curl`) saw the new one; a page could mix old and new. In development every response now closes its connection, so the next request is accepted by the current build. WebSocket connections are unaffected. The listening socket a build inherits from the dev server is also closed when that build stops, instead of leaking one file descriptor per reload.
 - The dev server no longer exits when the telemetry request fails (e.g. behind a proxy that refuses it).
 - The dev job worker now reloads when you change a Haskell file. Before, the reload could get lost and the worker had to be restarted by hand. The reload socket moved from `build/.dev-worker.sock` to the runtime directory (`$XDG_RUNTIME_DIR` or the temp dir).

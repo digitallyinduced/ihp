@@ -50,6 +50,10 @@ grep -vE '^[[:space:]]*:l[[:space:]]*Main\.hs$|^[[:space:]]*:set[[:space:]]+prom
 # Add a line break for safety
 echo "" >> "$GHCI_SCRIPT"
 
+# Keep the compiled modules in build/run-script, so the next run only
+# compiles the modules that changed. It still loads them as byte code.
+echo ":set -fbyte-code-and-object-code -fwrite-if-simplified-core -fprefer-byte-code -outputdir build/run-script" >> "$GHCI_SCRIPT"
+
 # Load the actual script
 if [ -d IHP ]; then
     echo ":l IHP/IHP/ScriptSupport.hs $TASK_PATH" >> "$GHCI_SCRIPT"
