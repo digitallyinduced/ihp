@@ -10,11 +10,17 @@ function showContextMenu(contextMenuId) {
         document.removeEventListener('click', onClickHandler);
     }
 
-    var contextMenu = document.getElementById(contextMenuId);
-    contextMenu.style.top = String(event.pageY) + 'px';
-    contextMenu.style.left = String(event.pageX) + 'px';
+var contextMenu = document.getElementById(contextMenuId);
+contextMenu.style.left = String(event.pageX) + 'px';
 
-    contextMenu.classList.add('context-menu-open');
+contextMenu.classList.add('context-menu-open');
+
+const menuHeight = contextMenu.getBoundingClientRect().height;
+const menuTop = event.clientY + menuHeight > window.innerHeight
+    ? Math.max(0, event.clientY - menuHeight)
+    : event.clientY;
+
+contextMenu.style.top = String(menuTop) + 'px';
 
     onClickHandler = () => {
         contextMenu.classList.remove('context-menu-open');
