@@ -21,32 +21,56 @@ function initSchemaDesigner() {
             this.classList = "form-control"
         }
     });
-    $('#new-column input[name="name"]').keyup(function () {
-        const $input = $(this);
+    const $newColumn = $('#new-column');
+    const $typeSelector = $('#typeSelector');
+    const $defaultSelector = $('#defaultSelector');
+    let typeWasEdited = false;
+    let manualDefaultValue;
+
+    // Select2 emits a synthetic change before reporting the user's selection.
+    $newColumn.find('#typeSelector, #defaultSelector')
+        .off('.columnAutofill')
+        .on('change.columnAutofill select2:select.columnAutofill', function (event) {
+            if (event.originalEvent || event.type === 'select2:select') {
+                if (this.id === 'typeSelector') {
+                    typeWasEdited = true;
+                } else {
+                    manualDefaultValue = this.value;
+                }
+            }
+        });
+
+    $newColumn.find('input[name="name"]').off('input.columnAutofill').on('input.columnAutofill', function () {
+        const name = this.value;
+        let suggestedType;
 
         // user_id => UUID
-        if ($input.val().indexOf('_id') !== -1) {
-            $('#typeSelector').val('UUID').trigger('change');
+        if (name.indexOf('_id') !== -1) {
+            suggestedType = 'UUID';
         }
 
         // projects_count => INT
-        if ($input.val().indexOf('_count') !== -1) {
-            $('#typeSelector').val('INT').trigger('change');
+        if (name.indexOf('_count') !== -1) {
+            suggestedType = 'INT';
         }
 
         // created_at => TIMESTAMP WITH TIMEZONE
-        if ($input.val().indexOf('_at') !== -1) {
-            $('#typeSelector').val('TIMESTAMP WITH TIME ZONE').trigger('change');
+        if (name.indexOf('_at') !== -1) {
+            suggestedType = 'TIMESTAMP WITH TIME ZONE';
         }
 
         // is_ => BOOLEAN
-        if ($input.val().indexOf('is_') === 0) {
-            $('#typeSelector').val('BOOLEAN').trigger('change');
+        if (name.indexOf('is_') === 0) {
+            suggestedType = 'BOOLEAN';
         }
 
         // date_ => DATE
-        if ($input.val().indexOf('date_') === 0) {
-            $('#typeSelector').val('DATE').trigger('change');
+        if (name.indexOf('date_') === 0) {
+            suggestedType = 'DATE';
+        }
+
+        if (suggestedType && (!typeWasEdited || suggestedType === $typeSelector.val())) {
+            $typeSelector.val(suggestedType).trigger('change', [true]);
         }
     });
     var $modal = $('.modal');
@@ -54,58 +78,60 @@ function initSchemaDesigner() {
     var select2SimpleOptions = $modal.length ? { dropdownParent: $modal } : {};
     $('.select2').select2(select2Options);
     $('.select2-simple').select2(select2SimpleOptions);
-    $('#typeSelector').change(function () {
+    $typeSelector.off('change.columnDefaults').on('change.columnDefaults', function (event, fromAutofill) {
+        const previousDefault = manualDefaultValue === $defaultSelector.val()
+            ? $defaultSelector.find(':selected')[0]
+            : null;
+        $defaultSelector.empty();
+
         switch (this.value) {
             case "UUID":
                 if ($('div[data-attribute="' + $("#colName").val() +'"]').length == 0) {
                     var defaultUuidFn = document.body.getAttribute('data-default-uuid-function') || 'uuid_generate_v4()';
-                    $('#defaultSelector').empty()
-                    .append(new Option(defaultUuidFn, defaultUuidFn, true, true))
-                    .append(new Option("no default", "", false, false))
-                    .trigger('change');
+                    $defaultSelector
+                        .append(new Option(defaultUuidFn, defaultUuidFn, true, true))
+                        .append(new Option("no default", "", false, false));
                 } else {
-                    $('#defaultSelector').empty()
-                    .append(new Option("no default", "", true, true))
-                    .trigger('change');
+                    $defaultSelector.append(new Option("no default", "", true, true));
                 }
                 break;
             case "TIMESTAMP WITH TIME ZONE":
-                $('#defaultSelector').empty()
-                .append(new Option("NOW()", 'NOW()', true, true))
-                .append(new Option("no default", "", false, false))
-                .trigger('change');
-                break;
             case "TIMESTAMP WITHOUT TIME ZONE":
-                $('#defaultSelector').empty()
-                .append(new Option("NOW()", 'NOW()', true, true))
-                .append(new Option("no default", "", false, false))
-                .trigger('change');
+                $defaultSelector
+                    .append(new Option("NOW()", 'NOW()', true, true))
+                    .append(new Option("no default", "", false, false));
                 break;
             case "TEXT":
-                $('#defaultSelector').empty()
-                .append(new Option("no default", "", true, true))
-                .append(new Option("\"\"", "''", false, false))
-                .trigger('change');
+                $defaultSelector
+                    .append(new Option("no default", "", true, true))
+                    .append(new Option("\"\"", "''", false, false));
                 break;
             case "INT":
-                $('#defaultSelector').empty()
-                .append(new Option("no default", "", true, true))
-                .append(new Option("0", "0", false, false))
-                .trigger('change');
+                $defaultSelector
+                    .append(new Option("no default", "", true, true))
+                    .append(new Option("0", "0", false, false));
                 break;
             case "BOOLEAN":
-                $('#defaultSelector').empty()
-                .append(new Option("false", "false", true, true))
-                .append(new Option("true", "true", false, false))
-                .append(new Option("no default", "", false, false))
-                .trigger('change');
+                $defaultSelector
+                    .append(new Option("false", "false", true, true))
+                    .append(new Option("true", "true", false, false))
+                    .append(new Option("no default", "", false, false));
                 break;
             default:
-                $('#defaultSelector').empty()
-                .append(new Option("no default", "", true, true))
-                .trigger('change');
+                $defaultSelector.append(new Option("no default", "", true, true));
                 break;
         }
+
+        if (previousDefault && fromAutofill) {
+            $defaultSelector.val(previousDefault.value);
+            if ($defaultSelector.val() === null) {
+                $defaultSelector.append(new Option(previousDefault.text, previousDefault.value, false, true));
+            }
+        } else if (!previousDefault || previousDefault.value !== $defaultSelector.val()) {
+            manualDefaultValue = undefined;
+        }
+
+        $defaultSelector.trigger('change');
     });
     $('#allowNull').change(function() {
         if ($('#allowNull').is(":checked")) {
